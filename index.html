@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CABSA · Portfolio Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0f1117;
+    --bg3: #161a22;
+    --border: #1e2430;
+    --border2: #252d3a;
+    --text: #c8d4e3;
+    --text2: #7a8fa8;
+    --text3: #4a5a70;
+    --accent: #00c896;
+    --accent2: #0084ff;
+    --red: #ff4d6a;
+    --amber: #f5a623;
+    --donut-inner: #0f1117;
+  }
+
+  :root.light {
+    --bg: #f0f2f5;
+    --bg2: #ffffff;
+    --bg3: #f5f7fa;
+    --border: #e2e6ed;
+    --border2: #d0d7e2;
+    --text: #1a2332;
+    --text2: #4a5a70;
+    --text3: #8d9eb5;
+    --accent: #00a878;
+    --accent2: #0066cc;
+    --red: #d93050;
+    --amber: #d4870a;
+    --donut-inner: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 13px;
+  }
+
+  /* LAYOUT */
+  #app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .logo {
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-top { display: flex; align-items: center; gap: 10px; }
+
+  /* THEME TOGGLE */
+  .theme-toggle {
+    margin-left: auto;
+    width: 36px; height: 20px;
+    background: var(--border2);
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.25s;
+    flex-shrink: 0;
+  }
+  .theme-toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--text3);
+    transition: transform 0.25s, background 0.25s;
+  }
+  :root.light .theme-toggle { background: var(--accent); }
+  :root.light .theme-toggle::after { transform: translateX(16px); background: #fff; }
+  .theme-icon { font-size: 14px; line-height: 1; }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600; font-size: 12px;
+    color: #000;
+  }
+  .logo-name { font-weight: 600; font-size: 14px; letter-spacing: 0.05em; }
+  .logo-sub { font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+
+  .sidebar-search {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-search input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .sidebar-search input:focus { border-color: var(--accent); }
+  .sidebar-search input::placeholder { color: var(--text3); }
+
+  .sidebar-nav {
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-btn {
+    width: 100%;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text2);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: left;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.12s;
+  }
+  .nav-btn:hover { background: var(--bg3); color: var(--text); }
+  .nav-btn.active { background: rgba(0,200,150,0.1); color: var(--accent); }
+  .nav-btn .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  .client-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .client-list::-webkit-scrollbar { width: 4px; }
+  .client-list::-webkit-scrollbar-track { background: transparent; }
+  .client-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .client-item {
+    border-radius: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: all 0.12s;
+    margin-bottom: 1px;
+  }
+  .client-item:hover { background: var(--bg3); }
+  .client-item.active { background: rgba(0,132,255,0.1); border: 1px solid rgba(0,132,255,0.2); }
+  .client-name { font-size: 11.5px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .client-total { font-size: 10.5px; font-family: 'IBM Plex Mono', monospace; color: var(--accent); margin-top: 2px; }
+
+  /* MAIN */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  #topbar {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg2);
+  }
+  .topbar-title { font-size: 15px; font-weight: 600; }
+  .topbar-sub { font-size: 11px; color: var(--text3); margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+
+  .tab-bar {
+    display: flex; gap: 0;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+  }
+  .tab {
+    background: none; border: none; border-bottom: 2px solid transparent;
+    padding: 10px 16px; font-size: 12px; font-family: inherit;
+    color: var(--text3); cursor: pointer; transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  #content { flex: 1; overflow-y: auto; padding: 24px; }
+  #content::-webkit-scrollbar { width: 4px; }
+  #content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* KPI CARDS */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-family: 'IBM Plex Mono', monospace; font-weight: 500; color: var(--text); }
+  .kpi-value.accent { color: var(--accent); }
+  .kpi-sub { font-size: 10px; color: var(--text3); margin-top: 4px; }
+
+  /* CHARTS ROW */
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .chart-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 14px; }
+
+  /* BAR CHART */
+  .bar-chart { display: flex; flex-direction: column; gap: 6px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; }
+  .bar-label { font-size: 11px; width: 90px; flex-shrink: 0; color: var(--text2); }
+  .bar-track { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .bar-val { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); width: 65px; text-align: right; flex-shrink: 0; }
+
+  /* DONUT */
+  .donut-wrap { display: flex; align-items: center; gap: 16px; }
+  .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  .legend-name { font-size: 11px; color: var(--text2); flex: 1; }
+  .legend-pct { font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--text3); }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 12px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); }
+  .table-filter { display: flex; gap: 6px; }
+  .filter-btn {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 4px; padding: 4px 8px; font-size: 10px;
+    font-family: inherit; color: var(--text3); cursor: pointer;
+    transition: all 0.12s;
+  }
+  .filter-btn:hover { color: var(--text); border-color: var(--text3); }
+  .filter-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(0,200,150,0.08); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 10px 14px; text-align: left;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text3); font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th.right { text-align: right; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody td { padding: 9px 14px; font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  tbody td.right { text-align: right; }
+  tbody td.mono { font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+  tbody td.bright { color: var(--text); }
+  .pos { color: var(--accent); }
+  .neg { color: var(--red); }
+  .cat-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 3px;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  /* AI AGENT */
+  #agent-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .agent-header {
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .agent-header h2 { font-size: 14px; font-weight: 600; }
+  .agent-header p { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  .chat-window {
+    flex: 1;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 400px;
+  }
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .msg { display: flex; gap: 10px; max-width: 90%; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600;
+  }
+  .msg.assistant .msg-avatar { background: rgba(0,200,150,0.15); color: var(--accent); }
+  .msg.user .msg-avatar { background: rgba(0,132,255,0.15); color: var(--accent2); }
+  .msg-bubble {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 13px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .msg.user .msg-bubble { background: rgba(0,132,255,0.08); border-color: rgba(0,132,255,0.2); }
+  .msg-bubble p { margin-bottom: 6px; }
+  .msg-bubble p:last-child { margin-bottom: 0; }
+  .msg-bubble ul { padding-left: 16px; margin: 4px 0; }
+  .msg-bubble li { margin-bottom: 3px; }
+  .msg-bubble strong { color: var(--accent); }
+  .msg-bubble .mono-inline { font-family: 'IBM Plex Mono', monospace; background: rgba(0,0,0,0.3); padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+
+  .typing-indicator {
+    display: flex; gap: 4px; align-items: center;
+    padding: 12px 13px;
+  }
+  .typing-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent);
+    animation: typingPulse 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingPulse { 0%,80%,100%{opacity:0.3; transform:scale(0.8)} 40%{opacity:1; transform:scale(1)} }
+
+  .chat-input-row {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 8px;
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: var(--text);
+    outline: none;
+    resize: none;
+    height: 40px;
+    transition: border-color 0.15s;
+    line-height: 1.4;
+  }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-input::placeholder { color: var(--text3); }
+  .send-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 7px;
+    width: 40px; height: 40px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .send-btn svg { width: 16px; height: 16px; fill: #000; }
+
+  .quick-questions {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .qq {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 16px; padding: 5px 11px;
+    font-size: 11px; color: var(--text2);
+    cursor: pointer; transition: all 0.12s;
+    font-family: inherit;
+  }
+  .qq:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,200,150,0.06); }
+
+  /* API KEY BANNER */
+  .apikey-banner {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    background: rgba(245,166,35,0.08);
+    border-top: 1px solid rgba(245,166,35,0.2);
+    border-bottom: 1px solid rgba(245,166,35,0.2);
+  }
+  .apikey-banner.ok {
+    background: rgba(0,200,150,0.07);
+    border-color: rgba(0,200,150,0.2);
+  }
+  .apikey-icon { font-size: 14px; flex-shrink: 0; }
+  .apikey-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .apikey-input:focus { border-color: var(--amber); }
+  .apikey-input::placeholder { color: var(--text3); font-family: 'IBM Plex Sans', sans-serif; }
+  .apikey-save {
+    background: var(--amber);
+    border: none; border-radius: 6px;
+    padding: 6px 12px; font-size: 11px;
+    font-family: inherit; font-weight: 600;
+    color: #000; cursor: pointer;
+    transition: opacity 0.15s; white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .apikey-save:hover { opacity: 0.85; }
+  .apikey-clear {
+    background: none; border: 1px solid var(--border2);
+    border-radius: 6px; padding: 6px 10px;
+    font-size: 11px; font-family: inherit;
+    color: var(--text3); cursor: pointer;
+    transition: all 0.12s; white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .apikey-clear:hover { color: var(--red); border-color: var(--red); }
+  .apikey-status { font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .apikey-status.ok { color: var(--accent); }
+
+  /* CLIENT OVERVIEW TABLE */
+  .overview-table tbody tr { cursor: pointer; }
+  .rank-num { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text3); }
+
+  .empty-state {
+    text-align: center; padding: 48px 24px; color: var(--text3);
+  }
+  .empty-state .icon { font-size: 32px; margin-bottom: 12px; }
+  .empty-state p { font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="logo">
+      <div class="logo-top">
+        <div class="logo-mark">CB</div>
+        <div>
+          <div class="logo-name">CABSA</div>
+          <div class="logo-sub">Portfolio Tracker</div>
+        </div>
+        <div style="margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:3px">
+          <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Cambiar tema"></button>
+          <span style="font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3)" id="themeLabel">DARK</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-search">
+      <input type="text" id="clientSearch" placeholder="Buscar cliente..." oninput="filterClients(this.value)">
+    </div>
+
+    <div class="sidebar-nav">
+      <button class="nav-btn active" onclick="showAggregado(this)">
+        <span class="dot" style="background:var(--accent)"></span>
+        Vista General
+      </button>
+      <button class="nav-btn" onclick="showAgente(this)">
+        <span class="dot" style="background:var(--accent2)"></span>
+        Agente IA
+      </button>
+    </div>
+
+    <div class="client-list" id="clientList"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="topbar">
+      <div>
+        <div class="topbar-title" id="topTitle">Vista General · Todos los Clientes</div>
+        <div class="topbar-sub" id="topSub"></div>
+      </div>
+    </div>
+
+    <div class="tab-bar" id="tabBar">
+      <button class="tab active" onclick="showTab('overview', this)">Overview</button>
+      <button class="tab" onclick="showTab('posiciones', this)">Posiciones</button>
+    </div>
+
+    <div id="content">
+      <!-- PANEL: AGGREGADO OVERVIEW -->
+      <div class="panel active" id="panel-overview">
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">Distribución por Categoría</div>
+            <div class="donut-wrap">
+              <canvas id="donutCanvas" width="130" height="130"></canvas>
+              <div class="donut-legend" id="donutLegend"></div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Top Clientes por AUM</div>
+            <div class="bar-chart" id="topClientsBar"></div>
+          </div>
+        </div>
+        <div class="table-wrap" id="mainTable"></div>
+      </div>
+
+      <!-- PANEL: POSICIONES -->
+      <div class="panel" id="panel-posiciones">
+        <div class="table-wrap">
+          <div class="table-header">
+            <span class="table-title">Posiciones</span>
+            <div class="table-filter" id="catFilter"></div>
+          </div>
+          <div id="posicionesTableBody"></div>
+        </div>
+      </div>
+
+      <!-- PANEL: AGENTE -->
+      <div class="panel" id="panel-agente">
+        <div id="agent-panel">
+          <div class="agent-header">
+            <h2>Agente IA · Análisis de Portfolios</h2>
+            <p>Consultá sobre clientes, posiciones, concentración o cualquier análisis del libro.</p>
+          </div>
+          <div class="chat-window">
+            <div id="apikeyBanner" class="apikey-banner">
+              <span class="apikey-icon">🔑</span>
+              <input class="apikey-input" id="apikeyInput" type="password" placeholder="Ingresá tu API key de Anthropic (sk-ant-...)">
+              <button class="apikey-save" onclick="saveApiKey()">Guardar</button>
+              <span class="apikey-status" id="apikeyStatus">Sin key</span>
+            </div>
+            <div class="messages" id="messages">
+              <div class="msg assistant">
+                <div class="msg-avatar">IA</div>
+                <div class="msg-bubble">
+                  <p>Hola. Tengo acceso completo al libro de <strong>31 clientes</strong> con <strong>184 posiciones</strong> en ONs, CEDEARs, Soberanos USD, FCI, Acciones, Letras y Cash.</p>
+                  <p>AUM total: <strong>$2,115M ARS</strong>. Puedo analizar exposición por instrumento, comparar perfiles, identificar concentraciones o cualquier consulta sobre el libro.</p>
+                </div>
+              </div>
+            </div>
+            <div class="quick-questions" id="quickQs">
+              <button class="qq" onclick="sendQuick(this)">¿Quién tiene más exposure a ONs?</button>
+              <button class="qq" onclick="sendQuick(this)">Clientes con pérdida en CEDEARs</button>
+              <button class="qq" onclick="sendQuick(this)">Concentración GD30</button>
+              <button class="qq" onclick="sendQuick(this)">Perfiles más conservadores</button>
+              <button class="qq" onclick="sendQuick(this)">Top 5 por AUM</button>
+            </div>
+            <div class="chat-input-row">
+              <textarea class="chat-input" id="chatInput" placeholder="Preguntá sobre el libro..." rows="1" onkeydown="handleKey(event)"></textarea>
+              <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const RAW = {"clientes":[{"numero":"20077","nombre":"ESTABLECIMIENTO SAN ANTONIO SA","total":749186448.459295,"posiciones":[{"nro":"05921","especie":"AL30 - BONO R ARG U$D STEP UP2030","cantidad":126698.0,"precio":86950.0,"importe":110163911.0,"pct_total":14.7,"costo":null,"resultado_pct":null,"categoria":"Soberanos USD"},{"nro":"81088","especie":"GD35 - BONO R ARG U$D STEP UP V09/","cantidad":98674.0,"precio":107920.0,"importe":106488980.8,"pct_total":14.21,"costo":108639.392,"resultado_pct":-0.66,"categoria":"Soberanos USD"},{"nro":"84313","especie":"ON IRSA INVERS Y REP. REGS 8% V 31","cantidad":70073.0,"precio":150400.0,"importe":105389792.0,"pct_total":14.07,"costo":149370.072,"resultado_pct":0.69,"categoria":"ONs"},{"nro":"84434","especie":"VISTA ENERGY A REGS 8.5% 10/06/33","cantidad":59000.0,"precio":158340.0,"importe":93420600.0,"pct_total":12.47,"costo":151903.008,"resultado_pct":4.24,"categoria":"ONs"},{"nro":"84856","especie":"ON PAMPA ENERGIA S.A. CL. XXVI","cantidad":70000.0,"precio":153230.0,"importe":107261000.0,"pct_total":14.32,"costo":147641.357,"resultado_pct":3.79,"categoria":"ONs"},{"nro":"14937","especie":"TORONTO TRUST AHORRO FCI CLASE B C","cantidad":3840367.4464,"precio":54710.433,"importe":210108165.869295,"pct_total":28.04,"costo":52078.35,"resultado_pct":5.05,"categoria":"FCI"},{"nro":"09002","especie":"USD MEP","cantidad":11493.88,"precio":1422.844,"importe":16353998.79,"pct_total":2.18,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Cash":16353998.79,"FCI":210108165.869295,"ONs":306071392.0,"Soberanos USD":216652891.8}},{"numero":"1402","nombre":"SOLDINI, HORACIO JAVIER","total":239759190.29,"posiciones":[{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":1051.0,"precio":5200.0,"importe":5465200.0,"pct_total":2.28,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"58150","especie":"ON IRSA INVER Y REP C23 V23/10","cantidad":13631.0,"precio":149210.0,"importe":20338815.1,"pct_total":8.48,"costo":151400.0,"resultado_pct":-1.45,"categoria":"ONs"},{"nro":"58210","especie":"ON MINERA EXAR CL.1 V.11/11/27","cantidad":8664.0,"precio":146540.0,"importe":12696225.6,"pct_total":5.3,"costo":149400.0,"resultado_pct":-1.91,"categoria":"ONs"},{"nro":"58509","especie":"ON VISTA ENERGY CL.28 V07/03/30","cantidad":25000.0,"precio":154430.0,"importe":38607500.0,"pct_total":16.1,"costo":150448.963,"resultado_pct":2.65,"categoria":"ONs"},{"nro":"58809","especie":"ON PAMPA ENERGIA CL.25 V06/08/","cantidad":33051.0,"precio":151610.0,"importe":50108621.1,"pct_total":20.9,"costo":153752.706,"resultado_pct":-1.39,"categoria":"ONs"},{"nro":"83785","especie":"ON Telecom Argentina 18/07/2031","cantidad":25000.0,"precio":158600.0,"importe":39650000.0,"pct_total":16.54,"costo":159400.0,"resultado_pct":-0.5,"categoria":"ONs"},{"nro":"84183","especie":"ON YPF 14/01/34","cantidad":40000.0,"precio":153010.0,"importe":61204000.0,"pct_total":25.53,"costo":153120.0,"resultado_pct":-0.07,"categoria":"ONs"},{"nro":"84434","especie":"VISTA ENERGY A REGS 8.5% 10/06/33","cantidad":1000.0,"precio":158340.0,"importe":1583400.0,"pct_total":0.66,"costo":157420.0,"resultado_pct":0.58,"categoria":"ONs"},{"nro":"27898","especie":"SCHRODER RETORNO TOTAL CUATRO Clas","cantidad":4829.2479,"precio":1462706.451,"importe":7063772.07,"pct_total":2.95,"costo":1493061.183,"resultado_pct":-2.03,"categoria":"FCI"},{"nro":"09000","especie":"USD","cantidad":2137.73,"precio":1422.844,"importe":3041656.42,"pct_total":1.27,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Acciones":5465200.0,"Cash":3041656.42,"FCI":7063772.07,"ONs":224188561.8}},{"numero":"1417","nombre":"MURPHY, CATALINA","total":166923117.27,"posiciones":[{"nro":"08549","especie":"SPY - SPDR S&P 500 CEDEAR","cantidad":170.0,"precio":47960.0,"importe":8153200.0,"pct_total":4.88,"costo":null,"resultado_pct":null,"categoria":"CEDEARs"},{"nro":"08552","especie":"CEDEAR ISHARES MSCI EMERGING MKT","cantidad":246.0,"precio":16720.0,"importe":4113120.0,"pct_total":2.46,"costo":16639.35,"resultado_pct":0.48,"categoria":"CEDEARs"},{"nro":"08658","especie":"CEDEAR ETF SPDR GOLD TRUST","cantidad":308.0,"precio":12700.0,"importe":3911600.0,"pct_total":2.34,"costo":13322.4,"resultado_pct":-4.67,"categoria":"CEDEARs"},{"nro":"59161","especie":"ON LOMA NEGRA CL.6 23/01/29 US","cantidad":5920.0,"precio":146100.0,"importe":8649120.0,"pct_total":5.18,"costo":138347.361,"resultado_pct":5.6,"categoria":"ONs"},{"nro":"84183","especie":"ON YPF 14/01/34","cantidad":8419.0,"precio":153010.0,"importe":12881911.9,"pct_total":7.72,"costo":145918.484,"resultado_pct":4.86,"categoria":"ONs"},{"nro":"84313","especie":"ON IRSA INVERS Y REP. REGS 8% V 31","cantidad":5500.0,"precio":150400.0,"importe":8272000.0,"pct_total":4.96,"costo":148921.252,"resultado_pct":0.99,"categoria":"ONs"},{"nro":"84413","especie":"PLUSPETROL S A/NT 20320529 UNSEC R","cantidad":8000.0,"precio":157830.0,"importe":12626400.0,"pct_total":7.56,"costo":149331.0,"resultado_pct":5.69,"categoria":"ONs"},{"nro":"84434","especie":"VISTA ENERGY A REGS 8.5% 10/06/33","cantidad":8000.0,"precio":158340.0,"importe":12667200.0,"pct_total":7.59,"costo":150559.5,"resultado_pct":5.17,"categoria":"ONs"},{"nro":"84856","especie":"ON PAMPA ENERGIA S.A. CL. XXVI","cantidad":10000.0,"precio":153230.0,"importe":15323000.0,"pct_total":9.18,"costo":146532.75,"resultado_pct":4.57,"categoria":"ONs"},{"nro":"09002","especie":"USD MEP","cantidad":56454.23,"precio":1422.844,"importe":80325565.37,"pct_total":48.12,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"CEDEARs":16177920.0,"Cash":80325565.37,"ONs":70419631.9}},{"numero":"1407","nombre":"ALFARO, GABRIEL JOSE","total":160738750.33,"posiciones":[{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":826.0,"precio":5200.0,"importe":4295200.0,"pct_total":2.67,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"08444","especie":"MELI - CEDEAR MERCADOLIBRE INC","cantidad":243.0,"precio":21260.0,"importe":5166180.0,"pct_total":3.21,"costo":26340.0,"resultado_pct":-19.29,"categoria":"CEDEARs"},{"nro":"08467","especie":"META - FB CEDEAR FACEBOOK INC","cantidad":23.0,"precio":35060.0,"importe":806380.0,"pct_total":0.5,"costo":38901.357,"resultado_pct":-9.87,"categoria":"CEDEARs"},{"nro":"08548","especie":"SNOW CEDEAR SNOWFLAKE INC","cantidad":156.0,"precio":7415.0,"importe":1156740.0,"pct_total":0.72,"costo":10440.0,"resultado_pct":-28.98,"categoria":"CEDEARs"},{"nro":"08549","especie":"SPY - SPDR S&P 500 CEDEAR","cantidad":364.0,"precio":47960.0,"importe":17457440.0,"pct_total":10.86,"costo":52075.0,"resultado_pct":-7.9,"categoria":"CEDEARs"},{"nro":"08552","especie":"CEDEAR ISHARES MSCI EMERGING MKT","cantidad":174.0,"precio":16720.0,"importe":2909280.0,"pct_total":1.81,"costo":17398.272,"resultado_pct":-3.9,"categoria":"CEDEARs"},{"nro":"08596","especie":"CEDEAR NU HOLDINGS LTD/CAYMAN ISLA","cantidad":151.0,"precio":10600.0,"importe":1600600.0,"pct_total":1.0,"costo":13460.0,"resultado_pct":-21.25,"categoria":"CEDEARs"},{"nro":"08658","especie":"CEDEAR ETF SPDR GOLD TRUST","cantidad":439.0,"precio":12700.0,"importe":5575300.0,"pct_total":3.47,"costo":13300.0,"resultado_pct":-4.51,"categoria":"CEDEARs"},{"nro":"08691","especie":"CEDEAR ETF ISHARES SILVER TRUS","cantidad":384.0,"precio":16730.0,"importe":6424320.0,"pct_total":4.0,"costo":20750.0,"resultado_pct":-19.37,"categoria":"CEDEARs"},{"nro":"05921","especie":"AL30 - BONO R ARG U$D STEP UP2030","cantidad":3827.0,"precio":86950.0,"importe":3327576.5,"pct_total":2.07,"costo":87989.811,"resultado_pct":-1.18,"categoria":"Soberanos USD"},{"nro":"05922","especie":"AL35 - BONO R ARG U$D STEP UP 2035","cantidad":1760.0,"precio":106540.0,"importe":1875104.0,"pct_total":1.17,"costo":110680.0,"resultado_pct":-3.74,"categoria":"Soberanos USD"},{"nro":"09236","especie":"BPOC7 - BOPREAL S.1 C VTO31/10/27","cantidad":835.0,"precio":145800.0,"importe":1217430.0,"pct_total":0.76,"costo":146460.0,"resultado_pct":-0.45,"categoria":"Soberanos USD"},{"nro":"57646","especie":"DNC3O - ON EDENOR C3 V22.11.26","cantidad":6392.0,"precio":150650.0,"importe":9629548.0,"pct_total":5.99,"costo":152260.0,"resultado_pct":-1.06,"categoria":"ONs"},{"nro":"58150","especie":"ON IRSA INVER Y REP C23 V23/10","cantidad":14799.0,"precio":149210.0,"importe":22081587.9,"pct_total":13.74,"costo":155865.043,"resultado_pct":-4.27,"categoria":"ONs"},{"nro":"58210","especie":"ON MINERA EXAR CL.1 V.11/11/27","cantidad":9910.0,"precio":146540.0,"importe":14522114.0,"pct_total":9.03,"costo":148600.0,"resultado_pct":-1.39,"categoria":"ONs"},{"nro":"58809","especie":"ON PAMPA ENERGIA CL.25 V06/08/","cantidad":18028.0,"precio":151610.0,"importe":27332250.8,"pct_total":17.0,"costo":154152.73,"resultado_pct":-1.65,"categoria":"ONs"},{"nro":"84183","especie":"ON YPF 14/01/34","cantidad":12179.0,"precio":153010.0,"importe":18635087.9,"pct_total":11.59,"costo":154560.0,"resultado_pct":-1.0,"categoria":"ONs"},{"nro":"84434","especie":"VISTA ENERGY A REGS 8.5% 10/06/33","cantidad":3000.0,"precio":158340.0,"importe":4750200.0,"pct_total":2.96,"costo":157650.0,"resultado_pct":0.44,"categoria":"ONs"},{"nro":"14961","especie":"SCHRODER RENTA PLUS FCI Clase A","cantidad":58869.8191,"precio":117329.701,"importe":6907178.28,"pct_total":4.3,"costo":113192.925,"resultado_pct":3.65,"categoria":"FCI"},{"nro":"27898","especie":"SCHRODER RETORNO TOTAL CUATRO Clas","cantidad":2823.2408,"precio":1462706.451,"importe":4129572.51,"pct_total":2.57,"costo":1493061.183,"resultado_pct":-2.03,"categoria":"FCI"},{"nro":"09000","especie":"USD","cantidad":660.41,"precio":1422.844,"importe":939660.44,"pct_total":0.58,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Acciones":4295200.0,"CEDEARs":41096240.0,"Cash":939660.44,"FCI":11036750.79,"ONs":96950788.6,"Soberanos USD":6420110.5}},{"numero":"20073","nombre":"AGRONEROS S.A.","total":157012579.72,"posiciones":[{"nro":"14937","especie":"TORONTO TRUST AHORRO FCI CLASE B C","cantidad":2869647.8363,"precio":54710.433,"importe":156999675.68,"pct_total":92.53,"costo":null,"resultado_pct":null,"categoria":"FCI"},{"nro":"27553","especie":"TORONTO TRUST MONEY MARKET DOLAR C","cantidad":8.4349,"precio":1447188.914,"importe":12206.85,"pct_total":0.01,"costo":1496724.664,"resultado_pct":-3.31,"categoria":"FCI"},{"nro":"09002","especie":"USD MEP","cantidad":0.49,"precio":1422.844,"importe":697.19,"pct_total":null,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Cash":697.19,"FCI":157011882.53}},{"numero":"20075","nombre":"PERETTI HERMANOS Y COMPAÑIA SOCIEDAD AN","total":122886908.96,"posiciones":[{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":849.0,"precio":5200.0,"importe":4414800.0,"pct_total":3.59,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"08527","especie":"VIST- CEDEAR VISTA OIL & GAS SAB D","cantidad":213.0,"precio":36740.0,"importe":7825620.0,"pct_total":6.37,"costo":30320.0,"resultado_pct":21.17,"categoria":"CEDEARs"},{"nro":"09236","especie":"BPOC7 - BOPREAL S.1 C VTO31/10/27","cantidad":21628.0,"precio":145800.0,"importe":31533624.0,"pct_total":25.66,"costo":149500.0,"resultado_pct":-2.47,"categoria":"Soberanos USD"},{"nro":"58210","especie":"ON MINERA EXAR CL.1 V.11/11/27","cantidad":7220.0,"precio":146540.0,"importe":10580188.0,"pct_total":8.61,"costo":149000.0,"resultado_pct":-1.65,"categoria":"ONs"},{"nro":"58509","especie":"ON VISTA ENERGY CL.28 V07/03/30","cantidad":40000.0,"precio":154430.0,"importe":61772000.0,"pct_total":50.27,"costo":149948.943,"resultado_pct":2.99,"categoria":"ONs"},{"nro":"58809","especie":"ON PAMPA ENERGIA CL.25 V06/08/","cantidad":3005.0,"precio":151610.0,"importe":4555880.5,"pct_total":3.71,"costo":153182.993,"resultado_pct":-1.03,"categoria":"ONs"},{"nro":"09000","especie":"USD","cantidad":1549.57,"precio":1422.844,"importe":2204796.46,"pct_total":1.79,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Acciones":4414800.0,"CEDEARs":7825620.0,"Cash":2204796.46,"ONs":76908068.5,"Soberanos USD":31533624.0}},{"numero":"1392","nombre":"RODRIGUEZ FALCÓN, IGNACIO","total":111072695.3,"posiciones":[{"nro":"00019","especie":"AGROMETAL","cantidad":77024.0,"precio":48.2,"importe":3712556.8,"pct_total":2.33,"costo":null,"resultado_pct":null,"categoria":"CEDEARs"},{"nro":"00251","especie":"COM. DEL PLATA","cantidad":100620.0,"precio":52.5,"importe":5282550.0,"pct_total":3.32,"costo":59.6,"resultado_pct":-11.91,"categoria":"Acciones"},{"nro":"00322","especie":"CEPU - CENTRAL PUERTO","cantidad":1517.0,"precio":2493.0,"importe":3781881.0,"pct_total":2.38,"costo":2640.0,"resultado_pct":-5.57,"categoria":"Acciones"},{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":693.0,"precio":5200.0,"importe":3603600.0,"pct_total":2.26,"costo":5235.0,"resultado_pct":-0.67,"categoria":"Acciones"},{"nro":"00534","especie":"GGAL - GRUPO FIN.GALICIA","cantidad":298.0,"precio":6890.0,"importe":2053220.0,"pct_total":1.29,"costo":8396.265,"resultado_pct":-17.94,"categoria":"Acciones"},{"nro":"00565","especie":"METROGAS","cantidad":4168.0,"precio":2177.0,"importe":9073736.0,"pct_total":5.7,"costo":2476.0,"resultado_pct":-12.08,"categoria":"Acciones"},{"nro":"00748","especie":"MORIXE HNOS","cantidad":13593.0,"precio":31.1,"importe":422742.3,"pct_total":0.27,"costo":41.5,"resultado_pct":-25.06,"categoria":"Acciones"},{"nro":"08017","especie":"DISN CEDEAR THE WALT DISNEY CO.","cantidad":102.0,"precio":11850.0,"importe":1208700.0,"pct_total":0.76,"costo":14580.0,"resultado_pct":-18.72,"categoria":"CEDEARs"},{"nro":"08025","especie":"INTC CEDEAR INTEL CO.","cantidad":115.0,"precio":12990.0,"importe":1493850.0,"pct_total":0.94,"costo":12300.0,"resultado_pct":5.61,"categoria":"CEDEARs"},{"nro":"08032","especie":"MSFT - CEDEAR MICROSOFT CORP.","cantidad":602.0,"precio":18250.0,"importe":10986500.0,"pct_total":6.9,"costo":18431.642,"resultado_pct":-0.99,"categoria":"CEDEARs"},{"nro":"08139","especie":"NKE-  NIKE CEDEAR","cantidad":99.0,"precio":6510.0,"importe":644490.0,"pct_total":0.4,"costo":8270.0,"resultado_pct":-21.28,"categoria":"CEDEARs"},{"nro":"08147","especie":"CEDEAR PFIZER","cantidad":103.0,"precio":10280.0,"importe":1058840.0,"pct_total":0.67,"costo":9683.453,"resultado_pct":6.16,"categoria":"CEDEARs"},{"nro":"08442","especie":"GOOGL - CEDEAR ALPHABET INC","cantidad":1429.0,"precio":7320.0,"importe":10460280.0,"pct_total":6.57,"costo":7083.871,"resultado_pct":3.33,"categoria":"CEDEARs"},{"nro":"08444","especie":"MELI - CEDEAR MERCADOLIBRE INC","cantidad":248.0,"precio":21260.0,"importe":5272480.0,"pct_total":3.31,"costo":28340.0,"resultado_pct":-24.98,"categoria":"CEDEARs"},{"nro":"08445","especie":"AAPL - CEDEAR APPLE INC.","cantidad":110.0,"precio":18720.0,"importe":2059200.0,"pct_total":1.29,"costo":20178.584,"resultado_pct":-7.23,"categoria":"CEDEARs"},{"nro":"08468","especie":"AMZN - CEDEAR AMAZON.COM INC","cantidad":1313.0,"precio":2142.0,"importe":2812446.0,"pct_total":1.77,"costo":2577.5,"resultado_pct":-16.9,"categoria":"CEDEARs"},{"nro":"08477","especie":"PYPL - CEDEAR PAYPAL HOLDINGS, INC","cantidad":100.0,"precio":8325.0,"importe":832500.0,"pct_total":0.52,"costo":11434.936,"resultado_pct":-27.2,"categoria":"CEDEARs"},{"nro":"08479","especie":"TSLA CEDEAR TESLA, INC","cantidad":31.0,"precio":36500.0,"importe":1131500.0,"pct_total":0.71,"costo":44200.0,"resultado_pct":-17.42,"categoria":"CEDEARs"},{"nro":"08535","especie":"CEDEAR GEOPARK LTD.","cantidad":148.0,"precio":13910.0,"importe":2058680.0,"pct_total":1.29,"costo":10780.0,"resultado_pct":29.04,"categoria":"CEDEARs"},{"nro":"08559","especie":"Cedear de Acciones","cantidad":1897.0,"precio":2213.0,"importe":4198061.0,"pct_total":2.64,"costo":1851.0,"resultado_pct":19.56,"categoria":"CEDEARs"},{"nro":"08586","especie":"CEDEAR JUMIA TECHNOLOGIES AG","cantidad":575.0,"precio":10140.0,"importe":5830500.0,"pct_total":3.66,"costo":21820.0,"resultado_pct":-53.53,"categoria":"CEDEARs"},{"nro":"08596","especie":"CEDEAR NU HOLDINGS LTD/CAYMAN ISLA","cantidad":1385.0,"precio":10600.0,"importe":14681000.0,"pct_total":9.22,"costo":11709.73,"resultado_pct":-9.48,"categoria":"CEDEARs"},{"nro":"08597","especie":"CEDEAR PAGSEGURO DIGITAL LTD","cantidad":536.0,"precio":4927.5,"importe":2641140.0,"pct_total":1.66,"costo":4987.73,"resultado_pct":-1.21,"categoria":"CEDEARs"},{"nro":"08686","especie":"CEDEAR UIPATH INC (PATH)","cantidad":128.0,"precio":8140.0,"importe":1041920.0,"pct_total":0.65,"costo":13130.0,"resultado_pct":-38.0,"categoria":"CEDEARs"},{"nro":"30069","especie":"ECOGAS INV.  CL.D  1 V. ESCRIT","cantidad":1543.0,"precio":3080.0,"importe":4752440.0,"pct_total":2.99,"costo":3355.0,"resultado_pct":-8.2,"categoria":"ONs"},{"nro":"05921","especie":"AL30 - BONO R ARG U$D STEP UP2030","cantidad":9618.0,"precio":86950.0,"importe":8362851.0,"pct_total":5.25,"costo":86718.613,"resultado_pct":0.27,"categoria":"Soberanos USD"},{"nro":"09247","especie":"BPY26 - BOPREAL S.3 VTO31/05/26 U$","cantidad":2900.0,"precio":54000.0,"importe":1566000.0,"pct_total":0.98,"costo":81138.821,"resultado_pct":-33.45,"categoria":"Soberanos USD"},{"nro":"09000","especie":"USD","cantidad":29.87,"precio":1422.844,"importe":42500.35,"pct_total":0.03,"costo":null,"resultado_pct":null,"categoria":"Cash"},{"nro":"09002","especie":"USD MEP","cantidad":4.59,"precio":1422.844,"importe":6530.85,"pct_total":null,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Acciones":24217729.3,"CEDEARs":72124643.8,"Cash":49031.2,"ONs":4752440.0,"Soberanos USD":9928851.0}},{"numero":"1395","nombre":"FELLNER VICTORIA MARIA","total":99599083.64,"posiciones":[{"nro":"09002","especie":"USD MEP","cantidad":70000.0,"precio":1422.844,"importe":99599083.64,"pct_total":100.0,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Cash":99599083.64}},{"numero":"20088","nombre":"JPV SERVICIOS AGROPECUARIOS SRL","total":58517781.1,"posiciones":[{"nro":"00019","especie":"AGROMETAL","cantidad":28134.0,"precio":48.2,"importe":1356058.8,"pct_total":2.32,"costo":null,"resultado_pct":null,"categoria":"CEDEARs"},{"nro":"00307","especie":"DISTRIB.DE GAS CUYANA SA","cantidad":1349.0,"precio":1700.0,"importe":2293300.0,"pct_total":3.92,"costo":1770.0,"resultado_pct":-3.95,"categoria":"Acciones"},{"nro":"00386","especie":"CENTRAL COSTANERA S.A","cantidad":4606.0,"precio":417.0,"importe":1920702.0,"pct_total":3.28,"costo":405.0,"resultado_pct":2.96,"categoria":"Acciones"},{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":2031.0,"precio":5200.0,"importe":10561200.0,"pct_total":18.05,"costo":4900.0,"resultado_pct":6.12,"categoria":"Acciones"},{"nro":"00565","especie":"METROGAS","cantidad":2459.0,"precio":2177.0,"importe":5353243.0,"pct_total":9.15,"costo":2143.0,"resultado_pct":1.59,"categoria":"Acciones"},{"nro":"00710","especie":"YPFD - YPF S.A.","cantidad":119.0,"precio":67500.0,"importe":8032500.0,"pct_total":13.73,"costo":56950.0,"resultado_pct":18.53,"categoria":"Acciones"},{"nro":"00748","especie":"MORIXE HNOS","cantidad":43057.0,"precio":31.1,"importe":1339072.7,"pct_total":2.29,"costo":31.4,"resultado_pct":-0.96,"categoria":"Acciones"},{"nro":"30043","especie":"LOMA - LOMA NEGRA SA","cantidad":1009.0,"precio":3252.5,"importe":3281772.5,"pct_total":5.61,"costo":3082.5,"resultado_pct":5.52,"categoria":"Acciones"},{"nro":"05921","especie":"AL30 - BONO R ARG U$D STEP UP2030","cantidad":3755.0,"precio":86950.0,"importe":3264972.5,"pct_total":5.58,"costo":86680.0,"resultado_pct":0.31,"categoria":"Soberanos USD"},{"nro":"05923","especie":"AE38 - BONO R ARG U$D STEL UP 2038","cantidad":7256.0,"precio":110000.0,"importe":7981600.0,"pct_total":13.64,"costo":111010.0,"resultado_pct":-0.91,"categoria":"Soberanos USD"},{"nro":"09247","especie":"BPY26 - BOPREAL S.3 VTO31/05/26 U$","cantidad":2800.0,"precio":54000.0,"importe":1512000.0,"pct_total":2.58,"costo":50450.0,"resultado_pct":7.04,"categoria":"Soberanos USD"},{"nro":"81088","especie":"GD35 - BONO R ARG U$D STEP UP V09/","cantidad":3208.0,"precio":107920.0,"importe":3462073.6,"pct_total":5.92,"costo":110800.0,"resultado_pct":-2.6,"categoria":"Soberanos USD"},{"nro":"81092","especie":"GD41 - BONO R ARG U$D STEP UP V090","cantidad":8143.0,"precio":100200.0,"importe":8159286.0,"pct_total":13.94,"costo":102700.0,"resultado_pct":-2.43,"categoria":"Soberanos USD"}],"categorias":{"Acciones":32781790.2,"CEDEARs":1356058.8,"Soberanos USD":24379932.1}},{"numero":"1397","nombre":"RODRIGUEZ FALCON, PABLO JOSE","total":49261188.44,"posiciones":[{"nro":"00565","especie":"METROGAS","cantidad":1812.0,"precio":2177.0,"importe":3944724.0,"pct_total":8.01,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"00710","especie":"YPFD - YPF S.A.","cantidad":73.0,"precio":67500.0,"importe":4927500.0,"pct_total":10.0,"costo":51100.0,"resultado_pct":32.09,"categoria":"Acciones"},{"nro":"08559","especie":"Cedear de Acciones","cantidad":2436.0,"precio":2213.0,"importe":5390868.0,"pct_total":10.94,"costo":1849.0,"resultado_pct":19.69,"categoria":"CEDEARs"},{"nro":"30035","especie":"SUPV - GRUPO SUPERVIELLE SA","cantidad":641.0,"precio":2795.0,"importe":1791595.0,"pct_total":3.64,"costo":3560.0,"resultado_pct":-21.49,"categoria":"Acciones"},{"nro":"05921","especie":"AL30 - BONO R ARG U$D STEP UP2030","cantidad":5334.0,"precio":86950.0,"importe":4637913.0,"pct_total":9.41,"costo":87836.264,"resultado_pct":-1.01,"categoria":"Soberanos USD"},{"nro":"81088","especie":"GD35 - BONO R ARG U$D STEP UP V09/","cantidad":5848.0,"precio":107920.0,"importe":6311161.6,"pct_total":12.81,"costo":114090.123,"resultado_pct":-5.41,"categoria":"Soberanos USD"},{"nro":"09367","especie":"S17A6 LT TESORO NACIONAL VTO 17/04","cantidad":20268581.0,"precio":108.99,"importe":22090726.43,"pct_total":44.84,"costo":103.728,"resultado_pct":5.07,"categoria":"Letras"},{"nro":"07000","especie":"USD RENTA EXT - 7000","cantidad":120.61,"precio":1422.844,"importe":171609.22,"pct_total":0.35,"costo":null,"resultado_pct":null,"categoria":"Cash"},{"nro":"09002","especie":"USD MEP","cantidad":-3.45,"precio":1422.844,"importe":-4908.81,"pct_total":-0.01,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Acciones":10663819.0,"CEDEARs":5390868.0,"Cash":166700.41,"Letras":22090726.43,"Soberanos USD":10949074.6}},{"numero":"1399","nombre":"VILLENA, NORMA BEATRIZ","total":45788031.96,"posiciones":[{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":657.0,"precio":5200.0,"importe":3416400.0,"pct_total":7.46,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"08032","especie":"MSFT - CEDEAR MICROSOFT CORP.","cantidad":30.0,"precio":18250.0,"importe":547500.0,"pct_total":1.2,"costo":23673.155,"resultado_pct":-22.91,"categoria":"CEDEARs"},{"nro":"08124","especie":"CEDEAR ELILILLY AND COMPANY","cantidad":96.0,"precio":24160.0,"importe":2319360.0,"pct_total":5.07,"costo":28893.021,"resultado_pct":-16.38,"categoria":"CEDEARs"},{"nro":"08142","especie":"CEDEAR ORACLE CORPORATION","cantidad":10.0,"precio":72200.0,"importe":722000.0,"pct_total":1.58,"costo":89075.0,"resultado_pct":-18.94,"categoria":"CEDEARs"},{"nro":"08444","especie":"MELI - CEDEAR MERCADOLIBRE INC","cantidad":57.0,"precio":21260.0,"importe":1211820.0,"pct_total":2.65,"costo":26700.0,"resultado_pct":-20.37,"categoria":"CEDEARs"},{"nro":"08467","especie":"META - FB CEDEAR FACEBOOK INC","cantidad":105.0,"precio":35060.0,"importe":3681300.0,"pct_total":8.04,"costo":41900.985,"resultado_pct":-16.33,"categoria":"CEDEARs"},{"nro":"08548","especie":"SNOW CEDEAR SNOWFLAKE INC","cantidad":259.0,"precio":7415.0,"importe":1920485.0,"pct_total":4.19,"costo":10610.0,"resultado_pct":-30.11,"categoria":"CEDEARs"},{"nro":"08549","especie":"SPY - SPDR S&P 500 CEDEAR","cantidad":56.0,"precio":47960.0,"importe":2685760.0,"pct_total":5.87,"costo":52250.0,"resultado_pct":-8.21,"categoria":"CEDEARs"},{"nro":"08552","especie":"CEDEAR ISHARES MSCI EMERGING MKT","cantidad":150.0,"precio":16720.0,"importe":2508000.0,"pct_total":5.48,"costo":17910.0,"resultado_pct":-6.64,"categoria":"CEDEARs"},{"nro":"08555","especie":"CEDEAR SPDR DOW JONES INDUSTRI","cantidad":73.0,"precio":34120.0,"importe":2490760.0,"pct_total":5.44,"costo":37182.447,"resultado_pct":-8.24,"categoria":"CEDEARs"},{"nro":"08598","especie":"CEDEAR PALANTIR TECHNOLOGIES I","cantidad":11.0,"precio":71875.0,"importe":790625.0,"pct_total":1.73,"costo":85600.0,"resultado_pct":-16.03,"categoria":"CEDEARs"},{"nro":"08691","especie":"CEDEAR ETF ISHARES SILVER TRUS","cantidad":220.0,"precio":16730.0,"importe":3680600.0,"pct_total":8.04,"costo":23320.0,"resultado_pct":-28.26,"categoria":"CEDEARs"},{"nro":"09236","especie":"BPOC7 - BOPREAL S.1 C VTO31/10/27","cantidad":1257.0,"precio":145800.0,"importe":1832706.0,"pct_total":4.0,"costo":146200.0,"resultado_pct":-0.27,"categoria":"Soberanos USD"},{"nro":"81088","especie":"GD35 - BONO R ARG U$D STEP UP V09/","cantidad":2449.0,"precio":107920.0,"importe":2642960.8,"pct_total":5.77,"costo":114800.0,"resultado_pct":-5.99,"categoria":"Soberanos USD"},{"nro":"81092","especie":"GD41 - BONO R ARG U$D STEP UP V090","cantidad":993.0,"precio":100200.0,"importe":994986.0,"pct_total":2.17,"costo":107200.0,"resultado_pct":-6.53,"categoria":"Soberanos USD"},{"nro":"58210","especie":"ON MINERA EXAR CL.1 V.11/11/27","cantidad":2772.0,"precio":146540.0,"importe":4062088.8,"pct_total":8.87,"costo":150000.0,"resultado_pct":-2.31,"categoria":"ONs"},{"nro":"95612","especie":"ON YPF S.A. REGS 2,5% V.30/06/2029","cantidad":1713.0,"precio":154860.0,"importe":2652751.8,"pct_total":5.79,"costo":157700.0,"resultado_pct":-1.8,"categoria":"ONs"},{"nro":"27898","especie":"SCHRODER RETORNO TOTAL CUATRO Clas","cantidad":5209.1439,"precio":1462706.451,"importe":7619448.41,"pct_total":16.64,"costo":1493061.183,"resultado_pct":-2.03,"categoria":"FCI"},{"nro":"09000","especie":"USD","cantidad":5.96,"precio":1422.844,"importe":8480.15,"pct_total":0.02,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Acciones":3416400.0,"CEDEARs":22558210.0,"Cash":8480.15,"FCI":7619448.41,"ONs":6714840.6,"Soberanos USD":5470652.8}},{"numero":"1412","nombre":"SUGIER, SILVINA","total":26004034.18,"posiciones":[{"nro":"09367","especie":"S17A6 LT TESORO NACIONAL VTO 17/04","cantidad":23859101.0,"precio":108.99,"importe":26004034.18,"pct_total":50.16,"costo":null,"resultado_pct":null,"categoria":"Letras"}],"categorias":{"Letras":26004034.18}},{"numero":"1438","nombre":"NAVARLATZ, GRACIELA ELENA","total":18639072.11,"posiciones":[{"nro":"09002","especie":"USD MEP","cantidad":13099.87,"precio":1422.844,"importe":18639072.11,"pct_total":99.93,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Cash":18639072.11}},{"numero":"1408","nombre":"TCHAILAKIAN, VALERIA PAOLA","total":17683681.6,"posiciones":[{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":142.0,"precio":5200.0,"importe":738400.0,"pct_total":4.18,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"08658","especie":"CEDEAR ETF SPDR GOLD TRUST","cantidad":579.0,"precio":12700.0,"importe":7353300.0,"pct_total":41.58,"costo":13300.0,"resultado_pct":-4.51,"categoria":"CEDEARs"},{"nro":"09236","especie":"BPOC7 - BOPREAL S.1 C VTO31/10/27","cantidad":1381.0,"precio":145800.0,"importe":2013498.0,"pct_total":11.39,"costo":146460.0,"resultado_pct":-0.45,"categoria":"Soberanos USD"},{"nro":"81092","especie":"GD41 - BONO R ARG U$D STEP UP V090","cantidad":640.0,"precio":100200.0,"importe":641280.0,"pct_total":3.63,"costo":105100.0,"resultado_pct":-4.66,"categoria":"Soberanos USD"},{"nro":"58210","especie":"ON MINERA EXAR CL.1 V.11/11/27","cantidad":4734.0,"precio":146540.0,"importe":6937203.6,"pct_total":39.23,"costo":148600.0,"resultado_pct":-1.39,"categoria":"ONs"}],"categorias":{"Acciones":738400.0,"CEDEARs":7353300.0,"ONs":6937203.6,"Soberanos USD":2654778.0}},{"numero":"1424","nombre":"SPEZZAFUNE, MATIAS","total":15221226.17,"posiciones":[{"nro":"09234","especie":"BPOA7 - BOPREAL S. 1 A VTO311027 U","cantidad":4957.0,"precio":148250.0,"importe":7348752.5,"pct_total":48.28,"costo":null,"resultado_pct":null,"categoria":"Soberanos USD"},{"nro":"95611","especie":"YMCJO - ON YPF S.A. REGS 1,5% V.30","cantidad":5080.0,"precio":149990.0,"importe":7619492.0,"pct_total":50.06,"costo":141757.5,"resultado_pct":5.81,"categoria":"ONs"},{"nro":"09000","especie":"USD","cantidad":177.8,"precio":1422.844,"importe":252981.67,"pct_total":1.66,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Cash":252981.67,"ONs":7619492.0,"Soberanos USD":7348752.5}},{"numero":"1401","nombre":"TORRES, MARIA EMILIA","total":14436983.5,"posiciones":[{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":116.0,"precio":5200.0,"importe":603200.0,"pct_total":4.18,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"08032","especie":"MSFT - CEDEAR MICROSOFT CORP.","cantidad":11.0,"precio":18250.0,"importe":200750.0,"pct_total":1.39,"costo":21257.711,"resultado_pct":-14.15,"categoria":"CEDEARs"},{"nro":"08549","especie":"SPY - SPDR S&P 500 CEDEAR","cantidad":58.0,"precio":47960.0,"importe":2781680.0,"pct_total":19.26,"costo":51623.348,"resultado_pct":-7.1,"categoria":"CEDEARs"},{"nro":"08551","especie":"CEDEAR ISHARES TRUST RUSSELL 2","cantidad":13.0,"precio":36440.0,"importe":473720.0,"pct_total":3.28,"costo":40118.308,"resultado_pct":-9.17,"categoria":"CEDEARs"},{"nro":"08552","especie":"CEDEAR ISHARES MSCI EMERGING MKT","cantidad":150.0,"precio":16720.0,"importe":2508000.0,"pct_total":5.48,"costo":17631.194,"resultado_pct":-5.17,"categoria":"CEDEARs"},{"nro":"08555","especie":"CEDEAR SPDR DOW JONES INDUSTRI","cantidad":14.0,"precio":34120.0,"importe":477680.0,"pct_total":3.31,"costo":37182.979,"resultado_pct":-8.24,"categoria":"CEDEARs"},{"nro":"08658","especie":"CEDEAR ETF SPDR GOLD TRUST","cantidad":71.0,"precio":12700.0,"importe":901700.0,"pct_total":6.24,"costo":14218.378,"resultado_pct":-10.68,"categoria":"CEDEARs"},{"nro":"09236","especie":"BPOC7 - BOPREAL S.1 C VTO31/10/27","cantidad":2514.0,"precio":145800.0,"importe":3665412.0,"pct_total":25.38,"costo":146200.0,"resultado_pct":-0.27,"categoria":"Soberanos USD"},{"nro":"09247","especie":"BPY26 - BOPREAL S.3 VTO31/05/26 U$","cantidad":300.0,"precio":54000.0,"importe":162000.0,"pct_total":1.12,"costo":81389.55,"resultado_pct":-33.65,"categoria":"Soberanos USD"},{"nro":"14961","especie":"SCHRODER RENTA PLUS FCI Clase A","cantidad":26596.8371,"precio":117329.701,"importe":3120598.94,"pct_total":21.61,"costo":112795.367,"resultado_pct":4.02,"categoria":"FCI"},{"nro":"09000","especie":"USD","cantidad":0.85,"precio":1422.844,"importe":1209.42,"pct_total":0.01,"costo":null,"resultado_pct":null,"categoria":"Cash"},{"nro":"09002","especie":"USD MEP","cantidad":100.47,"precio":1422.844,"importe":142953.14,"pct_total":0.99,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Acciones":603200.0,"CEDEARs":6741610.0,"Cash":144162.56,"FCI":3120598.94,"Soberanos USD":3827412.0}},{"numero":"20076","nombre":"3E S.A.S.","total":9531140.0,"posiciones":[{"nro":"08444","especie":"MELI - CEDEAR MERCADOLIBRE INC","cantidad":108.0,"precio":21260.0,"importe":2296080.0,"pct_total":24.09,"costo":null,"resultado_pct":null,"categoria":"CEDEARs"},{"nro":"08549","especie":"SPY - SPDR S&P 500 CEDEAR","cantidad":37.0,"precio":47960.0,"importe":1774520.0,"pct_total":18.62,"costo":52000.0,"resultado_pct":-7.77,"categoria":"CEDEARs"},{"nro":"08658","especie":"CEDEAR ETF SPDR GOLD TRUST","cantidad":235.0,"precio":12700.0,"importe":2984500.0,"pct_total":31.31,"costo":13630.0,"resultado_pct":-6.82,"categoria":"CEDEARs"},{"nro":"08691","especie":"CEDEAR ETF ISHARES SILVER TRUS","cantidad":148.0,"precio":16730.0,"importe":2476040.0,"pct_total":25.98,"costo":21820.0,"resultado_pct":-23.33,"categoria":"CEDEARs"}],"categorias":{"CEDEARs":9531140.0}},{"numero":"1415","nombre":"FAGNANI MARCIO","total":7796175.19,"posiciones":[{"nro":"09002","especie":"USD MEP","cantidad":5479.29,"precio":1422.844,"importe":7796175.19,"pct_total":99.99,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Cash":7796175.19}},{"numero":"1388","nombre":"ARNAUDE LUCIA","total":7779208.5,"posiciones":[{"nro":"81086","especie":"GD30 - BONO ARG U$D STEP UP V09/07","cantidad":8687.0,"precio":89550.0,"importe":7779208.5,"pct_total":100.0,"costo":null,"resultado_pct":null,"categoria":"Soberanos USD"}],"categorias":{"Soberanos USD":7779208.5}},{"numero":"1387","nombre":"EMSANI BARBARA JASMIN","total":7733036.13,"posiciones":[{"nro":"81086","especie":"GD30 - BONO ARG U$D STEP UP V09/07","cantidad":4811.0,"precio":89550.0,"importe":4308250.5,"pct_total":55.71,"costo":null,"resultado_pct":null,"categoria":"Soberanos USD"},{"nro":"07000","especie":"USD RENTA EXT - 7000","cantidad":2407.0,"precio":1422.844,"importe":3424785.63,"pct_total":44.29,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Cash":3424785.63,"Soberanos USD":4308250.5}},{"numero":"1400","nombre":"MARTINEZ, LUIS GUSTAVO","total":7321441.5,"posiciones":[{"nro":"00457","especie":"PAMP - PAMPA ENERGIA S.A.","cantidad":239.0,"precio":5200.0,"importe":1242800.0,"pct_total":17.0,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"00534","especie":"GGAL - GRUPO FIN.GALICIA","cantidad":37.0,"precio":6890.0,"importe":254930.0,"pct_total":3.49,"costo":8025.154,"resultado_pct":-14.14,"categoria":"Acciones"},{"nro":"00710","especie":"YPFD - YPF S.A.","cantidad":11.0,"precio":67500.0,"importe":742500.0,"pct_total":10.16,"costo":55150.0,"resultado_pct":22.39,"categoria":"Acciones"},{"nro":"08139","especie":"NKE-  NIKE CEDEAR","cantidad":27.0,"precio":6510.0,"importe":175770.0,"pct_total":2.4,"costo":8160.0,"resultado_pct":-20.22,"categoria":"CEDEARs"},{"nro":"08549","especie":"SPY - SPDR S&P 500 CEDEAR","cantidad":90.0,"precio":47960.0,"importe":4316400.0,"pct_total":59.03,"costo":51651.376,"resultado_pct":-7.15,"categoria":"CEDEARs"},{"nro":"57646","especie":"DNC3O - ON EDENOR C3 V22.11.26","cantidad":391.0,"precio":150650.0,"importe":589041.5,"pct_total":8.06,"costo":152010.0,"resultado_pct":-0.89,"categoria":"ONs"}],"categorias":{"Acciones":2240230.0,"CEDEARs":4492170.0,"ONs":589041.5}},{"numero":"1389","nombre":"TORCHIARO SANTIAGO","total":5985522.0,"posiciones":[{"nro":"81086","especie":"GD30 - BONO ARG U$D STEP UP V09/07","cantidad":6684.0,"precio":89550.0,"importe":5985522.0,"pct_total":89.21,"costo":null,"resultado_pct":null,"categoria":"Soberanos USD"}],"categorias":{"Soberanos USD":5985522.0}},{"numero":"1406","nombre":"DAVOIAN, LUCIA ANALIA","total":5002430.12,"posiciones":[{"nro":"95611","especie":"YMCJO - ON YPF S.A. REGS 1,5% V.30","cantidad":3228.0,"precio":149990.0,"importe":4841677.2,"pct_total":96.79,"costo":null,"resultado_pct":null,"categoria":"ONs"},{"nro":"09000","especie":"USD","cantidad":112.98,"precio":1422.844,"importe":160752.92,"pct_total":3.21,"costo":null,"resultado_pct":null,"categoria":"Cash"}],"categorias":{"Cash":160752.92,"ONs":4841677.2}},{"numero":"1405","nombre":"CACERES, OLGA LILIANA","total":4623184.83,"posiciones":[{"nro":"08549","especie":"SPY - SPDR S&P 500 CEDEAR","cantidad":9.0,"precio":47960.0,"importe":431640.0,"pct_total":9.33,"costo":null,"resultado_pct":null,"categoria":"CEDEARs"},{"nro":"09236","especie":"BPOC7 - BOPREAL S.1 C VTO31/10/27","cantidad":212.0,"precio":145800.0,"importe":309096.0,"pct_total":6.68,"costo":146200.0,"resultado_pct":-0.27,"categoria":"Soberanos USD"},{"nro":"58210","especie":"ON MINERA EXAR CL.1 V.11/11/27","cantidad":1926.0,"precio":146540.0,"importe":2822360.4,"pct_total":61.03,"costo":150000.0,"resultado_pct":-2.31,"categoria":"ONs"},{"nro":"15607","especie":"SCHRODER RETORNO TOTAL FCI Clase A","cantidad":439.3407,"precio":2412907.32,"importe":1060088.43,"pct_total":22.92,"costo":2466840.677,"resultado_pct":-2.19,"categoria":"FCI"}],"categorias":{"CEDEARs":431640.0,"FCI":1060088.43,"ONs":2822360.4,"Soberanos USD":309096.0}},{"numero":"1403","nombre":"CORIMAYO ELSA","total":3901527.5,"posiciones":[{"nro":"05921","especie":"AL30 - BONO R ARG U$D STEP UP2030","cantidad":845.0,"precio":86950.0,"importe":734727.5,"pct_total":18.83,"costo":null,"resultado_pct":null,"categoria":"Soberanos USD"},{"nro":"84434","especie":"VISTA ENERGY A REGS 8.5% 10/06/33","cantidad":2000.0,"precio":158340.0,"importe":3166800.0,"pct_total":81.17,"costo":157370.0,"resultado_pct":0.62,"categoria":"ONs"}],"categorias":{"ONs":3166800.0,"Soberanos USD":734727.5}},{"numero":"1398","nombre":"SOLESSIO, LUCAS","total":2490700.0,"posiciones":[{"nro":"00565","especie":"METROGAS","cantidad":181.0,"precio":2177.0,"importe":394037.0,"pct_total":15.82,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"00710","especie":"YPFD - YPF S.A.","cantidad":8.0,"precio":67500.0,"importe":540000.0,"pct_total":21.68,"costo":51100.0,"resultado_pct":32.09,"categoria":"Acciones"},{"nro":"08559","especie":"Cedear de Acciones","cantidad":571.0,"precio":2213.0,"importe":1263623.0,"pct_total":50.73,"costo":1849.0,"resultado_pct":19.69,"categoria":"CEDEARs"},{"nro":"08686","especie":"CEDEAR UIPATH INC (PATH)","cantidad":36.0,"precio":8140.0,"importe":293040.0,"pct_total":11.77,"costo":13640.0,"resultado_pct":-40.32,"categoria":"CEDEARs"}],"categorias":{"Acciones":934037.0,"CEDEARs":1556663.0}},{"numero":"1404","nombre":"VILLENA MONICA EDITH","total":1779498.46,"posiciones":[{"nro":"08549","especie":"SPY - SPDR S&P 500 CEDEAR","cantidad":24.0,"precio":47960.0,"importe":1151040.0,"pct_total":64.68,"costo":null,"resultado_pct":null,"categoria":"CEDEARs"},{"nro":"14961","especie":"SCHRODER RENTA PLUS FCI Clase A","cantidad":5356.3459,"precio":117329.701,"importe":628458.46,"pct_total":35.32,"costo":112795.367,"resultado_pct":4.02,"categoria":"FCI"}],"categorias":{"CEDEARs":1151040.0,"FCI":628458.46}},{"numero":"1411","nombre":"PIRAN, SANTOS MARIA","total":1558152.86,"posiciones":[{"nro":"00251","especie":"COM. DEL PLATA","cantidad":4520.0,"precio":52.5,"importe":237300.0,"pct_total":15.38,"costo":null,"resultado_pct":null,"categoria":"Acciones"},{"nro":"00565","especie":"METROGAS","cantidad":108.0,"precio":2177.0,"importe":235116.0,"pct_total":15.24,"costo":2430.492,"resultado_pct":-10.43,"categoria":"Acciones"},{"nro":"00710","especie":"YPFD - YPF S.A.","cantidad":5.0,"precio":67500.0,"importe":337500.0,"pct_total":21.87,"costo":56458.304,"resultado_pct":19.56,"categoria":"Acciones"},{"nro":"09351","especie":"LETRA TESORO NACIONAL CAPITALI","cantidad":598111.0,"precio":125.1,"importe":748236.86,"pct_total":48.49,"costo":118.207,"resultado_pct":5.83,"categoria":"Letras"}],"categorias":{"Acciones":809916.0,"Letras":748236.86}},{"numero":"1393","nombre":"RODRIGUEZ FALCON, JOSE GLORIA","total":0,"posiciones":[],"categorias":{}},{"numero":"1428","nombre":"LANZA CAROLINA","total":0,"posiciones":[],"categorias":{}},{"numero":"20079","nombre":"FITBARRE SRL","total":0,"posiciones":[],"categorias":{}}]};
+
+const CAT_COLORS = {
+  'ONs': '#5e8bff', 'CEDEARs': '#9b6dff', 'Soberanos USD': '#00c896',
+  'FCI': '#f5a623', 'Acciones': '#ff7043', 'Letras': '#26c6da', 'Cash': '#8d99ae'
+};
+
+const clientes = RAW.clientes.filter(c => c.total > 0);
+let currentCliente = null;
+let currentView = 'agregado';
+let currentCatFilter = 'Todos';
+
+// ============================================================
+// HELPERS
+// ============================================================
+function fmt(n, decimals=0) {
+  if (n == null || isNaN(n)) return '—';
+  if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(1) + 'B';
+  if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(0) + 'K';
+  return n.toFixed(decimals);
+}
+function fmtFull(n) {
+  if (n == null || isNaN(n)) return '—';
+  return new Intl.NumberFormat('es-AR').format(Math.round(n));
+}
+function catBadge(cat) {
+  const col = CAT_COLORS[cat] || '#8d99ae';
+  return `<span class="cat-badge" style="background:${col}22;color:${col}">${cat}</span>`;
+}
+function pctClass(v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; }
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+function buildSidebar() {
+  const list = document.getElementById('clientList');
+  list.innerHTML = '';
+  clientes.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'client-item';
+    div.dataset.numero = c.numero;
+    div.innerHTML = `<div class="client-name">${c.nombre}</div><div class="client-total">$${fmt(c.total)}</div>`;
+    div.onclick = () => selectCliente(c.numero);
+    list.appendChild(div);
+  });
+}
+
+function filterClients(q) {
+  document.querySelectorAll('.client-item').forEach(el => {
+    const name = el.querySelector('.client-name').textContent.toLowerCase();
+    el.style.display = name.includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showAggregado(btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.client-item').forEach(el => el.classList.remove('active'));
+  currentCliente = null;
+  currentView = 'agregado';
+  document.getElementById('topTitle').textContent = 'Vista General · Todos los Clientes';
+  document.getElementById('topSub').textContent = `${clientes.length} clientes · 184 posiciones`;
+  document.getElementById('tabBar').style.display = '';
+  showTab('overview', document.querySelector('.tab'));
+  renderAgregado();
+}
+
+function showAgente(btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.client-item').forEach(el => el.classList.remove('active'));
+  currentCliente = null;
+  currentView = 'agente';
+  document.getElementById('topTitle').textContent = 'Agente IA';
+  document.getElementById('topSub').textContent = 'Análisis inteligente del libro';
+  document.getElementById('tabBar').style.display = 'none';
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-agente').classList.add('active');
+}
+
+function selectCliente(numero) {
+  const c = clientes.find(x => x.numero === numero);
+  if (!c) return;
+  currentCliente = c;
+  currentView = 'cliente';
+  document.querySelectorAll('.client-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.numero === numero);
+  });
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('topTitle').textContent = c.nombre;
+  document.getElementById('topSub').textContent = `#${c.numero} · AUM $${fmt(c.total)} · ${c.posiciones.length} posiciones`;
+  document.getElementById('tabBar').style.display = '';
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(t => t.classList.remove('active'));
+  tabs[0].classList.add('active');
+  showTab('overview', tabs[0]);
+  renderClienteOverview(c);
+}
+
+function showTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  if (tab === 'overview') {
+    document.getElementById('panel-overview').classList.add('active');
+    if (currentView === 'agregado') renderAgregado();
+    else if (currentView === 'cliente' && currentCliente) renderClienteOverview(currentCliente);
+  } else if (tab === 'posiciones') {
+    document.getElementById('panel-posiciones').classList.add('active');
+    if (currentView === 'agregado') renderPosicionesTable(null);
+    else if (currentView === 'cliente' && currentCliente) renderPosicionesTable(currentCliente);
+  }
+}
+
+// ============================================================
+// AGREGADO OVERVIEW
+// ============================================================
+function renderAgregado() {
+  const totalAUM = clientes.reduce((s, c) => s + c.total, 0);
+  const totalPos = 184;
+  const catTotals = {};
+  clientes.forEach(c => {
+    Object.entries(c.categorias).forEach(([cat, v]) => {
+      catTotals[cat] = (catTotals[cat] || 0) + v;
+    });
+  });
+
+  // KPIs
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">AUM Total</div><div class="kpi-value accent">$${fmt(totalAUM)}</div><div class="kpi-sub">ARS</div></div>
+    <div class="kpi-card"><div class="kpi-label">Clientes</div><div class="kpi-value">${clientes.length}</div><div class="kpi-sub">con posiciones activas</div></div>
+    <div class="kpi-card"><div class="kpi-label">Posiciones</div><div class="kpi-value">${totalPos}</div><div class="kpi-sub">en 76 instrumentos</div></div>
+    <div class="kpi-card"><div class="kpi-label">Mayor Cliente</div><div class="kpi-value" style="font-size:14px">${clientes[0].nombre.split(' ')[0]}</div><div class="kpi-sub">$${fmt(clientes[0].total)}</div></div>
+  `;
+
+  // Donut
+  drawDonut('donutCanvas', catTotals, totalAUM);
+  buildLegend('donutLegend', catTotals, totalAUM);
+
+  // Top clients bar
+  const topClients = clientes.slice(0, 7);
+  const maxVal = topClients[0].total;
+  document.getElementById('topClientsBar').innerHTML = topClients.map(c => `
+    <div class="bar-row">
+      <div class="bar-label" title="${c.nombre}">${c.nombre.split(',')[0].split(' ')[0]}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(c.total/maxVal*100).toFixed(1)}%;background:var(--accent2)"></div></div>
+      <div class="bar-val">$${fmt(c.total)}</div>
+    </div>
+  `).join('');
+
+  // Main table: client list
+  document.getElementById('mainTable').innerHTML = `
+    <div class="table-header"><span class="table-title">Ranking Clientes</span></div>
+    <table class="overview-table">
+      <thead><tr>
+        <th>#</th><th>Nro.</th><th>Cliente</th>
+        <th class="right">AUM</th><th class="right">% del libro</th>
+        <th>Perfil dominante</th><th>Posiciones</th>
+      </tr></thead>
+      <tbody>
+        ${clientes.map((c, i) => {
+          const dom = Object.entries(c.categorias).sort((a,b)=>b[1]-a[1])[0];
+          const pct = (c.total/totalAUM*100).toFixed(1);
+          return `<tr onclick="selectCliente('${c.numero}')">
+            <td><span class="rank-num">${i+1}</span></td>
+            <td class="mono">${c.numero}</td>
+            <td class="bright">${c.nombre}</td>
+            <td class="right mono">$${fmt(c.total)}</td>
+            <td class="right mono">${pct}%</td>
+            <td>${dom ? catBadge(dom[0]) : '—'}</td>
+            <td class="mono">${c.posiciones.length}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ============================================================
+// CLIENTE OVERVIEW
+// ============================================================
+function renderClienteOverview(c) {
+  const dom = Object.entries(c.categorias).sort((a,b)=>b[1]-a[1]);
+  const totalAUM = clientes.reduce((s, x) => s + x.total, 0);
+  const pctLibro = (c.total / totalAUM * 100).toFixed(1);
+
+  // KPIs
+  const posWithResult = c.posiciones.filter(p => p.resultado_pct != null);
+  const avgResult = posWithResult.length ? (posWithResult.reduce((s,p)=>s+p.resultado_pct,0)/posWithResult.length).toFixed(2) : null;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">AUM</div><div class="kpi-value accent">$${fmt(c.total)}</div><div class="kpi-sub">ARS</div></div>
+    <div class="kpi-card"><div class="kpi-label">% del libro</div><div class="kpi-value">${pctLibro}%</div><div class="kpi-sub">sobre $${fmt(totalAUM)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Posiciones</div><div class="kpi-value">${c.posiciones.length}</div><div class="kpi-sub">instrumentos distintos</div></div>
+    <div class="kpi-card"><div class="kpi-label">Resultado prom.</div><div class="kpi-value ${avgResult != null ? (parseFloat(avgResult)>0?'pos':'neg') : ''}">${avgResult != null ? avgResult+'%' : '—'}</div><div class="kpi-sub">posiciones con costo</div></div>
+  `;
+
+  // Donut
+  drawDonut('donutCanvas', c.categorias, c.total);
+  buildLegend('donutLegend', c.categorias, c.total);
+
+  // Category bars
+  const maxCat = dom[0] ? dom[0][1] : 1;
+  document.getElementById('topClientsBar').innerHTML = `<div class="chart-title" style="margin-bottom:10px">Distribución Interna</div>` + dom.map(([cat, v]) => `
+    <div class="bar-row">
+      <div class="bar-label">${cat}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(v/maxCat*100).toFixed(1)}%;background:${CAT_COLORS[cat]||'#8d99ae'}"></div></div>
+      <div class="bar-val">$${fmt(v)}</div>
+    </div>
+  `).join('');
+
+  // Posiciones table
+  document.getElementById('mainTable').innerHTML = `
+    <div class="table-header"><span class="table-title">Posiciones</span></div>
+    <table>
+      <thead><tr>
+        <th>Especie</th><th>Categoría</th>
+        <th class="right">Cantidad</th><th class="right">Precio</th>
+        <th class="right">Importe</th><th class="right">% Portf.</th>
+        <th class="right">Resultado</th>
+      </tr></thead>
+      <tbody>
+        ${c.posiciones.sort((a,b)=>b.importe-a.importe).map(p => `
+          <tr>
+            <td class="bright" title="${p.especie}">${p.especie}</td>
+            <td>${catBadge(p.categoria)}</td>
+            <td class="right mono">${fmt(p.cantidad)}</td>
+            <td class="right mono">${fmt(p.precio, 2)}</td>
+            <td class="right mono">$${fmt(p.importe)}</td>
+            <td class="right mono">${p.pct_total != null ? p.pct_total.toFixed(1)+'%' : '—'}</td>
+            <td class="right mono ${pctClass(p.resultado_pct)}">${p.resultado_pct != null ? (p.resultado_pct > 0 ? '+' : '')+p.resultado_pct.toFixed(2)+'%' : '—'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ============================================================
+// POSICIONES TABLE
+// ============================================================
+function renderPosicionesTable(cliente) {
+  const allPos = cliente ? cliente.posiciones.map(p => ({...p, cliente: cliente.nombre})) :
+    clientes.flatMap(c => c.posiciones.map(p => ({...p, cliente: c.nombre})));
+
+  const cats = ['Todos', ...Object.keys(CAT_COLORS)];
+  document.getElementById('catFilter').innerHTML = cats.map(cat => `
+    <button class="filter-btn ${cat === currentCatFilter ? 'active' : ''}" onclick="setCatFilter('${cat}')">${cat}</button>
+  `).join('');
+
+  const filtered = currentCatFilter === 'Todos' ? allPos : allPos.filter(p => p.categoria === currentCatFilter);
+  filtered.sort((a,b) => b.importe - a.importe);
+
+  document.getElementById('posicionesTableBody').innerHTML = `
+    <table>
+      <thead><tr>
+        ${!cliente ? '<th>Cliente</th>' : ''}
+        <th>Especie</th><th>Categoría</th>
+        <th class="right">Cantidad</th><th class="right">Precio</th>
+        <th class="right">Importe</th><th class="right">Costo</th>
+        <th class="right">Resultado</th>
+      </tr></thead>
+      <tbody>
+        ${filtered.map(p => `
+          <tr>
+            ${!cliente ? `<td class="bright" title="${p.cliente}">${p.cliente.split(',')[0]}</td>` : ''}
+            <td class="bright" title="${p.especie}" style="max-width:180px">${p.especie}</td>
+            <td>${catBadge(p.categoria)}</td>
+            <td class="right mono">${fmt(p.cantidad)}</td>
+            <td class="right mono">${fmt(p.precio, 2)}</td>
+            <td class="right mono">$${fmt(p.importe)}</td>
+            <td class="right mono">${p.costo != null ? fmt(p.costo, 2) : '—'}</td>
+            <td class="right mono ${pctClass(p.resultado_pct)}">${p.resultado_pct != null ? (p.resultado_pct > 0 ? '+' : '')+p.resultado_pct.toFixed(2)+'%' : '—'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function setCatFilter(cat) {
+  currentCatFilter = cat;
+  renderPosicionesTable(currentCliente);
+}
+
+// ============================================================
+// CANVAS DONUT
+// ============================================================
+function drawDonut(canvasId, catData, total) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const entries = Object.entries(catData).filter(([,v]) => v > 0).sort((a,b)=>b[1]-a[1]);
+  if (!entries.length) return;
+
+  const cx = W/2, cy = H/2, r = Math.min(W,H)/2 - 8, innerR = r * 0.55;
+  let angle = -Math.PI/2;
+
+  entries.forEach(([cat, v]) => {
+    const slice = (v / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, angle, angle + slice);
+    ctx.closePath();
+    ctx.fillStyle = CAT_COLORS[cat] || '#8d99ae';
+    ctx.fill();
+    angle += slice;
+  });
+
+  // Inner circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--donut-inner').trim();
+  ctx.fill();
+
+  // Center text
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text').trim();
+  ctx.font = '600 11px IBM Plex Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('$' + fmt(total), cx, cy + 4);
+}
+
+function buildLegend(legendId, catData, total) {
+  const entries = Object.entries(catData).filter(([,v]) => v > 0).sort((a,b)=>b[1]-a[1]);
+  document.getElementById(legendId).innerHTML = entries.map(([cat, v]) => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${CAT_COLORS[cat]||'#8d99ae'}"></div>
+      <div class="legend-name">${cat}</div>
+      <div class="legend-pct">${(v/total*100).toFixed(1)}%</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// AI AGENT
+// ============================================================
+function buildContext() {
+  const totalAUM = clientes.reduce((s,c)=>s+c.total, 0);
+  const catTotals = {};
+  clientes.forEach(c => Object.entries(c.categorias).forEach(([cat,v]) => { catTotals[cat]=(catTotals[cat]||0)+v; }));
+  
+  let ctx = `Sos un analista de carteras de CABSA International. Tenés acceso al libro completo de clientes.
+
+DATOS DEL LIBRO:
+- AUM Total: $${fmtFull(totalAUM)} ARS
+- Clientes activos: ${clientes.length}
+- Posiciones totales: 184
+- Instrumentos distintos: 76
+
+DISTRIBUCIÓN POR CATEGORÍA:
+${Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([cat,v]) => `- ${cat}: $${fmtFull(v)} (${(v/totalAUM*100).toFixed(1)}%)`).join('\n')}
+
+CLIENTES (ordenados por AUM):
+${clientes.map((c, i) => {
+  const dom = Object.entries(c.categorias).sort((a,b)=>b[1]-a[1]);
+  const posWithR = c.posiciones.filter(p => p.resultado_pct != null);
+  const avgR = posWithR.length ? (posWithR.reduce((s,p)=>s+p.resultado_pct,0)/posWithR.length).toFixed(1) : 'N/A';
+  return `${i+1}. ${c.nombre} (#${c.numero}): AUM $${fmtFull(c.total)}, Perfil: ${dom.map(([cat,v])=>`${cat} ${(v/c.total*100).toFixed(0)}%`).join(', ')}, Resultado prom: ${avgR}%, Posiciones: ${c.posiciones.length}`;
+}).join('\n')}
+
+POSICIONES DETALLADAS (muestra completa):
+${clientes.flatMap(c => c.posiciones.map(p => `- ${c.nombre}: ${p.especie} (${p.categoria}), importe $${fmtFull(p.importe)}, resultado: ${p.resultado_pct != null ? p.resultado_pct+'%' : 'N/A'}`)).join('\n')}
+
+Respondé en español, de forma directa y analítica. Usá datos concretos. No seas genérico.`;
+  return ctx;
+}
+
+const chatHistory = [];
+
+// ---- API KEY MANAGEMENT ----
+function getApiKey() {
+  return localStorage.getItem('cabsa-apikey') || '';
+}
+
+function saveApiKey() {
+  const val = document.getElementById('apikeyInput').value.trim();
+  if (!val.startsWith('sk-ant-')) {
+    document.getElementById('apikeyStatus').textContent = 'Key inválida';
+    document.getElementById('apikeyStatus').className = 'apikey-status';
+    return;
+  }
+  localStorage.setItem('cabsa-apikey', val);
+  document.getElementById('apikeyInput').value = '';
+  updateKeyBanner();
+}
+
+function clearApiKey() {
+  localStorage.removeItem('cabsa-apikey');
+  updateKeyBanner();
+}
+
+function updateKeyBanner() {
+  const key = getApiKey();
+  const banner = document.getElementById('apikeyBanner');
+  const status = document.getElementById('apikeyStatus');
+  const input = document.getElementById('apikeyInput');
+  if (key) {
+    banner.className = 'apikey-banner ok';
+    status.textContent = '✓ Key activa';
+    status.className = 'apikey-status ok';
+    input.placeholder = 'sk-ant-••••••••••••' + key.slice(-4);
+    // Replace save button with clear button
+    const saveBtn = banner.querySelector('.apikey-save');
+    if (saveBtn) {
+      saveBtn.textContent = 'Cambiar';
+    }
+    // Add clear button if not present
+    if (!banner.querySelector('.apikey-clear')) {
+      const clearBtn = document.createElement('button');
+      clearBtn.className = 'apikey-clear';
+      clearBtn.textContent = 'Borrar';
+      clearBtn.onclick = clearApiKey;
+      banner.appendChild(clearBtn);
+    }
+  } else {
+    banner.className = 'apikey-banner';
+    status.textContent = 'Sin key';
+    status.className = 'apikey-status';
+    input.placeholder = 'Ingresá tu API key de Anthropic (sk-ant-...)';
+    const saveBtn = banner.querySelector('.apikey-save');
+    if (saveBtn) saveBtn.textContent = 'Guardar';
+    const clearBtn = banner.querySelector('.apikey-clear');
+    if (clearBtn) clearBtn.remove();
+  }
+}
+// ---- END API KEY ----
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    addMsg('assistant', 'Necesitás ingresar tu API key de Anthropic arriba para usar el agente.');
+    return;
+  }
+
+  input.value = '';
+  addMsg('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  setLoading(true);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: buildContext(),
+        messages: chatHistory
+      })
+    });
+    const data = await res.json();
+    if (data.error) {
+      setLoading(false);
+      addMsg('assistant', `Error de API: ${data.error.message}`);
+      return;
+    }
+    const reply = data.content?.[0]?.text || 'Sin respuesta.';
+    chatHistory.push({ role: 'assistant', content: reply });
+    setLoading(false);
+    addMsg('assistant', reply);
+  } catch(e) {
+    setLoading(false);
+    addMsg('assistant', 'Error de conexión. Verificá tu API key y que tengas conexión a internet.');
+  }
+}
+
+function sendQuick(btn) {
+  document.getElementById('chatInput').value = btn.textContent;
+  sendMessage();
+}
+
+function addMsg(role, text) {
+  const msgs = document.getElementById('messages');
+  // Remove typing indicator if present
+  const typing = msgs.querySelector('.typing-indicator');
+  if (typing) typing.parentElement.remove();
+
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const formatted = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+  div.innerHTML = `
+    <div class="msg-avatar">${role === 'assistant' ? 'IA' : 'VOS'}</div>
+    <div class="msg-bubble"><p>${formatted}</p></div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function setLoading(on) {
+  const msgs = document.getElementById('messages');
+  document.getElementById('sendBtn').disabled = on;
+  if (on) {
+    const div = document.createElement('div');
+    div.className = 'msg assistant';
+    div.innerHTML = `<div class="msg-avatar">IA</div><div class="msg-bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+// ============================================================
+// THEME
+// ============================================================
+function toggleTheme() {
+  const root = document.documentElement;
+  const isLight = root.classList.toggle('light');
+  document.getElementById('themeLabel').textContent = isLight ? 'LIGHT' : 'DARK';
+  localStorage.setItem('cabsa-theme', isLight ? 'light' : 'dark');
+  // Redraw donut with new colors
+  if (currentView === 'agregado') renderAgregado();
+  else if (currentView === 'cliente' && currentCliente) renderClienteOverview(currentCliente);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+// Restore saved theme
+if (localStorage.getItem('cabsa-theme') === 'light') {
+  document.documentElement.classList.add('light');
+  document.getElementById('themeLabel').textContent = 'LIGHT';
+}
+updateKeyBanner();
+buildSidebar();
+renderAgregado();
+</script>
+</body>
+</html>
